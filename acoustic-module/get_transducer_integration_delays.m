@@ -25,6 +25,10 @@ end
 end
 
 function Transducer = compute_delays_linear_transducer(Transducer, Medium)
+% The lens is modelled as a delay only (cylindrical focus at
+% Transducer.ElevationFocus, the same for every point along the element
+% width). TODO: a more realistic lens model (thickness profile and its
+% effect on the transmitting surface and amplitude).
 
 f = Transducer.ElevationFocus;
  

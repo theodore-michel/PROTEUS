@@ -5,7 +5,8 @@ classdef (SharedTestFixtures = {ProteusTestEnvironment}) ...
 %
 % Convention (get_element_geometry): kerf-free elements of one pitch along
 % an arc of radius R, outer edges at x = 0, centre of curvature at
-% x = -R*cos(N*p/(2R)).
+% x = -R*cos(N*p/(2R)). Only the fraction ElementWidth/Pitch of each
+% element transmits (fill factor applied to the quadrature weights).
 
     properties
         T   % C1-6D transducer (calibrated geometry from Transducer-models)
@@ -105,11 +106,48 @@ classdef (SharedTestFixtures = {ProteusTestEnvironment}) ...
             testCase.verifyLessThan(max(abs(phi - El.theta),[],2), halfSpan);
 
             % Same quadrature weight for all points; the total weight is
-            % the array area (arc length times the discretised height):
+            % the transmitting area: the element width (not the pitch)
+            % times the discretised height, for each element:
             Nz = numel(unique(round(P(1,:,3)/1e-9)));
             dz = Grid.dz/T.IntegrationDensity;
             area = N*Nint*T.integration_weights*Grid.dy*Grid.dz;
-            testCase.verifyEqual(area, N*T.Pitch*Nz*dz, 'RelTol', 1e-12);
+            testCase.verifyLessThan(T.ElementWidth, T.Pitch);
+            testCase.verifyEqual(area, N*T.ElementWidth*Nz*dz, ...
+                'RelTol', 1e-12);
+        end
+
+        function fillFactorIsWidthOverPitch(testCase)
+            T = testCase.T; El = testCase.El;
+            testCase.verifyEqual(El.width, T.ElementWidth);
+            testCase.verifyEqual(El.span, T.Pitch);
+            testCase.verifyEqual(El.fillFactor, T.ElementWidth/T.Pitch);
+
+            % A linear array models only the element width: no scaling.
+            Tl = reference_transducer(reset_transducer());
+            Ell = get_element_geometry(Tl);
+            testCase.verifyEqual([Ell.width Ell.span Ell.fillFactor], ...
+                [Tl.ElementWidth Tl.ElementWidth 1]);
+
+            % The fill factor scales the weights only: same points, and
+            % weights proportional to the element width.
+            Grid.dx = 1e-4; Grid.dy = 1e-4; Grid.dz = 1e-4;
+            T.IntegrationDensity = 1;
+            T1 = get_transducer_integration_points(T, Grid);
+            T.ElementWidth = T.Pitch;
+            T2 = get_transducer_integration_points(T, Grid);
+            testCase.verifyEqual(T1.integration_points, ...
+                T2.integration_points);
+            testCase.verifyEqual(T1.integration_weights/ ...
+                T2.integration_weights, El.fillFactor, 'RelTol', 1e-12);
+        end
+
+        function invalidElementWidthErrors(testCase)
+            T = testCase.T;
+            for w = {0, -1e-4, 1.01*T.Pitch, [1 2]*1e-4}
+                T.ElementWidth = w{1};
+                testCase.verifyError(@() get_element_geometry(T), ...
+                    'get_element_geometry:invalidElementWidth');
+            end
         end
 
         function domainContainsCurvedSurface(testCase)
@@ -181,6 +219,16 @@ classdef (SharedTestFixtures = {ProteusTestEnvironment}) ...
             [~, n] = max(abs(src.ux(1,:)));
             testCase.verifyEqual(src.uy(:,n)./src.ux(:,n), tan(phi), ...
                 'RelTol', 1e-10);
+            % The source is scaled by the fill factor ElementWidth/Pitch:
+            Tfull = S.Transducer; Tfull.ElementWidth = Tfull.Pitch;
+            Tfull.OnGrid = false; Tfull.IntegrationDensity = 1;
+            Tfull = get_transducer_integration_points(Tfull, Grid);
+            Tfull = get_transducer_integration_delays(Tfull, S.Medium);
+            full = define_source_transducer(Tfull, Tx, S.Medium, Grid, ...
+                speye(Np), (1:Np)');
+            testCase.verifyEqual(src.ux, El.fillFactor*full.ux, ...
+                'AbsTol', 1e-12*max(abs(full.ux),[],'all'));
+            testCase.verifyLessThan(El.fillFactor, 1);
             % Unit normal: |u| equals the velocity of the same points
             % without the curvature correction (x direction only):
             Tflat = T; Tflat.Configuration = 'Linear';

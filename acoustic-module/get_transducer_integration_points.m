@@ -75,16 +75,14 @@ function Transducer = get_columns(Transducer,Grid)
 
 N = Transducer.NumberOfElements;
 p = Transducer.Pitch;
-w = Transducer.ElementWidth;
 
-% A curved array is kerf-free: each element spans one pitch along the arc
-% (see get_element_geometry):
-curved = isfield(Transducer,'Configuration') && ...
-    strcmp(Transducer.Configuration,'Curved');
-if curved
-    El = get_element_geometry(Transducer);
-    w = El.width;
-end
+% The integration points cover the modelled surface of each element (one
+% pitch along the arc for a curved array, which is kerf-free; the element
+% width for a linear array). Only the fraction El.fillFactor of it
+% transmits (see get_element_geometry):
+El = get_element_geometry(Transducer);
+curved = isfinite(El.Radius);
+w = El.span;
 
 W = (N-1)*p + w;                % Transducer width
 H = Transducer.ElementHeight;   % Transducer height
@@ -154,8 +152,13 @@ for i = 1:N
 end
 
 % Quadrature weight for each integration point (for a curved array, the
-% points are equally spaced along the arc, so the weight is the same):
-Transducer.integration_weights = ...
+% points are equally spaced along the arc, so the weight is the same),
+% scaled by the transmitting fraction of the element surface. The weights
+% set the amplitude of the transmit source; compute_RF normalises them, so
+% the received signal is the mean pressure over the modelled span (for a
+% curved array, one pitch including the kerf: receive is not corrected by
+% the fill factor).
+Transducer.integration_weights = El.fillFactor* ...
     spacing_int_y*spacing_int_z/(Grid.dy*Grid.dz);
 
 

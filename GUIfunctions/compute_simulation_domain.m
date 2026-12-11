@@ -220,8 +220,8 @@ if isfield(Transducer,'Configuration') && ...
 
     El = get_element_geometry(Transducer);
     R  = El.Radius;
-    thetaL = El.theta - El.width/(2*R);  % Angles of the left edges
-    thetaR = El.theta + El.width/(2*R);  % Angles of the right edges
+    thetaL = El.theta - El.span/(2*R);   % Angles of the left edges
+    thetaR = El.theta + El.span/(2*R);   % Angles of the right edges
 
     xl = El.Center + R*cos(thetaL); yl = R*sin(thetaL);
     xr = El.Center + R*cos(thetaR); yr = R*sin(thetaR);
