@@ -189,6 +189,23 @@ classdef (SharedTestFixtures = {ProteusTestEnvironment}) ...
             testCase.verifyTrue(any(used(~inside)));
         end
 
+        function pixelsOnTheTransducerFaceAreNotImaged(testCase)
+            % A depth-0 pixel that coincides with an element used to keep
+            % that element (atan(0/0) = NaN): an ulp-dependent result.
+            [t, x, y, y_el, recon, tr] = testCase.linear_case(8);
+            y(1) = y_el(3);  % a pixel exactly on an element
+            recon.y = y;
+            M0 = compute_das_matrix(t, y, x, y_el, testCase.c, testCase.Fs, Inf);
+            M1 = compute_das_matrix_general(recon, tr, ...
+                struct('focus', Inf, 'steer', 0));
+            [~, X0] = ndgrid(y, x);  % pixel order of compute_das_matrix
+            [X1, ~] = ndgrid(x, y);  % pixel order of the general beamformer
+            testCase.verifyEqual(nnz(M0(X0(:) == 0, :)), 0);
+            testCase.verifyEqual(nnz(M1(X1(:) == 0, :)), 0);
+            testCase.verifyGreaterThan(nnz(M0), 0);
+            testCase.verifyGreaterThan(nnz(M1), 0);
+        end
+
         function initializationUsesLateralElementPositions(testCase)
             env = testCase.getSharedTestFixtures('ProteusTestEnvironment');
             S = make_tiny_curved_settings(env.PATHS);

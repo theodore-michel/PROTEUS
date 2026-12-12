@@ -106,6 +106,13 @@ switch recon.apodization
 end
 v(abs(alpha) > recon.alpha_th) = 0;
 
+% Only pixels strictly in front of each element (positive distance along
+% its normal). A pixel on the element plane would otherwise depend on the
+% last bit of the coordinates: atan2(0,0) = 0 keeps an element that the
+% pixel coincides with, while a pixel one rounding error away gives pi/2.
+az = transducer.azimuth(:)';
+v((X-x_el).*cos(az) + (Y-y_el).*sin(az) <= 0) = 0;
+
 % No pixels inside the circle of curvature (behind a curved array):
 if isfinite(transducer.radius)
     inside = Y.^2 + (X-transducer.center).^2 < transducer.radius^2;
