@@ -141,6 +141,29 @@ classdef (SharedTestFixtures = {ProteusTestEnvironment}) ...
                 T2.integration_weights, El.fillFactor, 'RelTol', 1e-12);
         end
 
+        function radiatingAreaIsFillFractionOfFace(testCase)
+            % Linear (P4-1) and curved (C1-6D) arrays radiate over N*w*H,
+            % i.e. El.fillFraction of the face, the convention of the
+            % transducer characterization (IR = Pmean/(A*fillFraction)):
+            Grid.dx = 1e-4; Grid.dy = 1e-4; Grid.dz = 1e-4;
+            Tl = reference_transducer(reset_transducer());
+            for T = {Tl, testCase.T}
+                T = T{1}; T.IntegrationDensity = 1.5;
+                El = get_element_geometry(T);
+                N  = T.NumberOfElements;
+                testCase.verifyEqual(El.fillFraction, ...
+                    N*T.ElementWidth/((N-1)*T.Pitch + T.ElementWidth));
+                T = get_transducer_integration_points(T, Grid);
+                P = T.integration_points;
+                Nz = numel(unique(round(P(1,:,3)/1e-9)));
+                Hd = Nz*Grid.dz/T.IntegrationDensity;
+                area = numel(P(:,:,1))*T.integration_weights* ...
+                    Grid.dy*Grid.dz;
+                testCase.verifyEqual(area, El.fillFraction* ...
+                    El.faceWidth*Hd, 'RelTol', 1e-12);
+            end
+        end
+
         function invalidElementWidthErrors(testCase)
             T = testCase.T;
             for w = {0, -1e-4, 1.01*T.Pitch, [1 2]*1e-4}

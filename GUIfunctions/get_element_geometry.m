@@ -10,7 +10,17 @@ function El = get_element_geometry(Transducer)
 % - span:   width of the surface modelled for each element, along the array
 %           surface: the integration points cover it [m]
 % - fillFactor: fraction of the modelled element surface that transmits,
-%           width/span (1 for a linear array) [-]
+%           width/span (1 for a linear array) [-]. It scales the transmit
+%           source (see get_transducer_integration_points).
+% - faceWidth: width of the transducer face along the array surface,
+%           (N-1)*p + w [m]
+% - fillFraction: fraction of the face that radiates, N*w/faceWidth [-].
+%           Same convention for linear and curved arrays, as in the
+%           transducer characterization (element impulse response
+%           = face-averaged pressure/(voltage*fillFraction)). PROTEUS
+%           radiates over the area N*w*H for both shapes (fillFraction of
+%           the face), so a characterized impulse response needs no
+%           further correction. Do not apply fillFraction to the source.
 % - Radius: radius of curvature (Inf for a linear array) [m]
 % - Apex:   axial coordinate of the centre of the array surface [m]
 % - Center: axial coordinate of the centre of curvature (-Inf for a
@@ -87,6 +97,10 @@ else
     El.Center   = -Inf;
     El.ThetaMax = 0;
 end
+
+% Fill fraction of the face (convention of the transducer characterization):
+El.faceWidth    = (N-1)*p + w;
+El.fillFraction = N*w/El.faceWidth;
 
 end
 
