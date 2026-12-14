@@ -106,18 +106,17 @@ switch recon.apodization
 end
 v(abs(alpha) > recon.alpha_th) = 0;
 
-% Only pixels strictly in front of each element (positive distance along
-% its normal). A pixel on the element plane would otherwise depend on the
-% last bit of the coordinates: atan2(0,0) = 0 keeps an element that the
-% pixel coincides with, while a pixel one rounding error away gives pi/2.
-az = transducer.azimuth(:)';
-v((X-x_el).*cos(az) + (Y-y_el).*sin(az) <= 0) = 0;
-
-% No pixels inside the circle of curvature (behind a curved array):
+% No pixels on or behind the transducer face: on or inside the circle of
+% curvature for a curved array, at or above the element plane for a linear
+% array. Excluding the face itself matters: a pixel that coincides with an
+% element has no defined direction (atan2(0,0) = 0 keeps that element), so
+% its value would depend on the last bit of the coordinates.
 if isfinite(transducer.radius)
-    inside = Y.^2 + (X-transducer.center).^2 < transducer.radius^2;
-    v(inside,:) = 0;
+    behind = Y.^2 + (X-transducer.center).^2 <= transducer.radius^2;
+else
+    behind = X <= max(x_el);
 end
+v(behind,:) = 0;
 
 %% SPARSE MATRIX
 i = repmat((1:Npixels)', 1, Nelem);   % Pixel index

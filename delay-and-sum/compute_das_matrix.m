@@ -63,11 +63,10 @@ v = ones(Npixels,Nelem);          % Element apodization
 alpha = atan(abs(y_el-Y)./X);
 v(alpha > alpha_th) = 0;
 
-% Pixels at or behind the transducer face (X <= 0) are not imaged. Without
-% this, a pixel at X = 0 that lands exactly on an element keeps that
-% element (atan(0/0) is NaN, which never exceeds the threshold), so the
-% result would depend on the last bit of the pixel and element positions:
-v(~(X > 0), :) = 0;
+% No pixels on or behind the transducer face (the element plane X = 0), as
+% in compute_das_matrix_general. A pixel that coincides with an element
+% would otherwise keep it (atan(0/0) is NaN, never above the threshold):
+v(X <= 0, :) = 0;
 
 % Reshape into column arrays:
 i = i(:);
