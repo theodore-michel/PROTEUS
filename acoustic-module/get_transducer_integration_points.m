@@ -78,7 +78,7 @@ p = Transducer.Pitch;
 
 % The integration points cover the modelled surface of each element (one
 % pitch along the arc for a curved array, which is kerf-free; the element
-% width for a linear array). Only the fraction El.fillFactor of it
+% width for a linear array). Only the fraction El.sourceScale of it
 % transmits (see get_element_geometry):
 El = get_element_geometry(Transducer);
 curved = isfinite(El.Radius);
@@ -158,7 +158,7 @@ end
 % the received signal is the mean pressure over the modelled span (for a
 % curved array, one pitch including the kerf: receive is not corrected by
 % the fill factor).
-Transducer.integration_weights = El.fillFactor* ...
+Transducer.integration_weights = El.sourceScale* ...
     spacing_int_y*spacing_int_z/(Grid.dy*Grid.dz);
 
 

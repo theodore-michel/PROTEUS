@@ -116,16 +116,16 @@ classdef (SharedTestFixtures = {ProteusTestEnvironment}) ...
                 'RelTol', 1e-12);
         end
 
-        function fillFactorIsWidthOverPitch(testCase)
+        function sourceScaleIsWidthOverPitch(testCase)
             T = testCase.T; El = testCase.El;
             testCase.verifyEqual(El.width, T.ElementWidth);
             testCase.verifyEqual(El.span, T.Pitch);
-            testCase.verifyEqual(El.fillFactor, T.ElementWidth/T.Pitch);
+            testCase.verifyEqual(El.sourceScale, T.ElementWidth/T.Pitch);
 
             % A linear array models only the element width: no scaling.
             Tl = reference_transducer(reset_transducer());
             Ell = get_element_geometry(Tl);
-            testCase.verifyEqual([Ell.width Ell.span Ell.fillFactor], ...
+            testCase.verifyEqual([Ell.width Ell.span Ell.sourceScale], ...
                 [Tl.ElementWidth Tl.ElementWidth 1]);
 
             % The fill factor scales the weights only: same points, and
@@ -138,7 +138,7 @@ classdef (SharedTestFixtures = {ProteusTestEnvironment}) ...
             testCase.verifyEqual(T1.integration_points, ...
                 T2.integration_points);
             testCase.verifyEqual(T1.integration_weights/ ...
-                T2.integration_weights, El.fillFactor, 'RelTol', 1e-12);
+                T2.integration_weights, El.sourceScale, 'RelTol', 1e-12);
         end
 
         function radiatingAreaIsFillFractionOfFace(testCase)
@@ -249,9 +249,9 @@ classdef (SharedTestFixtures = {ProteusTestEnvironment}) ...
             Tfull = get_transducer_integration_delays(Tfull, S.Medium);
             full = define_source_transducer(Tfull, Tx, S.Medium, Grid, ...
                 speye(Np), (1:Np)');
-            testCase.verifyEqual(src.ux, El.fillFactor*full.ux, ...
+            testCase.verifyEqual(src.ux, El.sourceScale*full.ux, ...
                 'AbsTol', 1e-12*max(abs(full.ux),[],'all'));
-            testCase.verifyLessThan(El.fillFactor, 1);
+            testCase.verifyLessThan(El.sourceScale, 1);
             % Unit normal: |u| equals the velocity of the same points
             % without the curvature correction (x direction only):
             Tflat = T; Tflat.Configuration = 'Linear';

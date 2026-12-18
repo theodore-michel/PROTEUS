@@ -9,13 +9,17 @@ function El = get_element_geometry(Transducer)
 %           Transducer.ElementWidth [m]
 % - span:   width of the surface modelled for each element, along the array
 %           surface: the integration points cover it [m]
-% - fillFactor: fraction of the modelled element surface that transmits,
-%           width/span (1 for a linear array) [-]. It scales the transmit
+% - sourceScale: fraction of the modelled element surface (span) that
+%           transmits, width/span [-]. A modelling correction, not a
+%           property of the transducer: 1 for a linear array (the kerf is
+%           left out of the geometry), w/p for a curved array (kerf-free
+%           geometry). It scales the quadrature weights, hence the transmit
 %           source (see get_transducer_integration_points).
 % - faceWidth: width of the transducer face along the array surface,
 %           (N-1)*p + w [m]
 % - fillFraction: fraction of the face that radiates, N*w/faceWidth [-].
-%           Same convention for linear and curved arrays, as in the
+%           A property of the transducer, independent of the model. Same
+%           convention for linear and curved arrays, as in the
 %           transducer characterization (element impulse response
 %           = face-averaged pressure/(voltage*fillFraction)). PROTEUS
 %           radiates over the area N*w*H for both shapes (fillFraction of
@@ -39,7 +43,7 @@ function El = get_element_geometry(Transducer)
 % Curved array (Transducer.Configuration = 'Curved'): the elements are a
 % uniform subdivision of an arc of radius R, without kerf: element i spans
 % the angles theta_i -/+ p/(2R), with theta_i = p*(i-(N+1)/2)/R and p the
-% pitch (span = p). Only the fraction fillFactor = ElementWidth/p of this
+% pitch (span = p). Only the fraction sourceScale = ElementWidth/p of this
 % surface transmits: the quadrature weights of the integration points, and
 % hence the transmit source, are scaled by it (see
 % get_transducer_integration_points), so the transmitting area N*w*H is
@@ -80,7 +84,7 @@ if is_curved(Transducer)
     El.y        = R*sin(El.theta);
     El.width    = w;
     El.span     = p;
-    El.fillFactor = w/p;
+    El.sourceScale = w/p;
     El.Radius   = R;
     El.Apex     = xc + R;
     El.Center   = xc;
@@ -91,7 +95,7 @@ else
     El.y        = (i-(N+1)/2)*p;
     El.width    = w;
     El.span     = w;
-    El.fillFactor = 1;
+    El.sourceScale = 1;
     El.Radius   = Inf;
     El.Apex     = 0;
     El.Center   = -Inf;
